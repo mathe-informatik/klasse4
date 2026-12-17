@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rettet Kommissar Falke</title>
+<meta name="claude:search" content="Spannender Detektiv-Escape-Room für Klasse 4 zu Punkt, Strecke, Strahl und Gerade. Vier Teams retten Kommissar Falke, lösen sechs Level mit Countdown, suchen Codes in Büchern im Klassenraum und finden gemeinsam den Schlüssel. Mit düsterer Musik und Schneefall.">
+<style>
+:root{--bg:#0c1b3a;--card:#152b54;--ink:#f6f8ff;--mute:#aebbd9;--gold:#ffd24a;--ok:#46e08a;--bad:#ff6b6b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#26334f,#070d1c 65%);color:var(--ink);font:19px/1.45 "Trebuchet MS","Segoe UI",system-ui,sans-serif;min-height:100vh}
+.w{max-width:760px;margin:0 auto;padding:14px;position:relative;z-index:2}
+h1{font-size:2.1rem;line-height:1.1;margin:.2em 0;color:var(--gold)}
+h2{font-size:1.4rem;margin:.2em 0 .5em;color:var(--gold)}
+.box{background:var(--card);border-radius:14px;padding:14px 16px;margin:12px 0;border:2px solid #2d4a85}
+.top{display:none;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border-radius:14px;padding:8px 14px;border-bottom:4px solid var(--tc,#fff)}
+.top b{font-size:1.05rem}
+#tm{font:700 1.5rem monospace;color:var(--gold)}
+#tm.low{color:var(--bad)}
+button,select,input{font:inherit;border-radius:10px;border:2px solid #4a69ad;background:#0d2145;color:var(--ink);padding:8px 12px}
+button{background:var(--gold);color:#201600;border-color:var(--gold);font-weight:700;cursor:pointer;margin:6px 4px 0 0}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.teams button{padding:16px 8px;font-size:1.1rem;color:#101010}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.it{background:#0d2145;border-radius:12px;padding:8px;text-align:center}
+.ln{width:100%;height:auto;display:block}
+input[type=number],input[type=text]{width:7em}
+.big{font-size:3.2rem;font-weight:800;color:var(--gold);text-align:center}
+.al{display:inline-block;width:2.1em;text-align:center;font:600 .8rem monospace;margin:2px 0}
+#ti{margin:.3em 0;user-select:none;-webkit-user-select:none}
+#msg .ok{color:var(--ok);font-weight:700}
+#msg .no{color:var(--bad);font-weight:700}
+.fl{position:fixed;top:-20px;color:#fff;opacity:.75;pointer-events:none;z-index:3;text-shadow:0 0 6px #9cf;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+.st{display:inline-block;border:3px solid var(--bad);color:var(--bad);padding:0 8px;transform:rotate(-4deg);font-weight:800}
+#sn{position:fixed;inset:0;z-index:3;pointer-events:none}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.7))}
+body.al::after{animation:pl 1s infinite}
+@keyframes pl{50%{box-shadow:inset 0 0 130px rgba(255,60,80,.6)}}
+.gl{animation:gl .5s}
+@keyframes gl{0%,100%{transform:none}30%{transform:translate(-5px,1px);text-shadow:3px 0 #f0f,-3px 0 #0ff}60%{transform:translate(5px,-1px)}}
+@media (max-width:520px){h1{font-size:1.7rem}body{font-size:17px}}
+</style></head><body>
+<div class="w">
+<h1 id="ti">🕵️ Rettet Kommissar Falke!</h1><div class="top" id="top"><b id="tn"></b><span id="dots"></span><span id="tm">15:00</span><button id="snd" title="Musik an oder aus" aria-label="Musik an oder aus">🔊</button></div>
+<div id="app"></div>
+</div>
+<script>
+const $=s=>document.querySelector(s),v=id=>document.getElementById(id).value.trim();
+const TM=[{n:'Team Strecke',c:'#ff6b6b'},{n:'Team Strahl',c:'#59adff'},{n:'Team Gerade',c:'#46e08a'},{n:'Team Punkt',c:'#ffd24a'}];
+const NM={S:'Strecke',T:'Strahl',G:'Gerade'};
+const CNT=[[3,2,1],[2,3,2],[4,1,2],[1,4,1]];            // Strecken, Strahlen, Geraden je Team
+const ZAHL=CNT.map(c=>2*c[0]+c[1]);                       // Endpunkte = Gruppenzahl: 8, 7, 9, 6
+const BUCH=[
+{c:'314',r:`Rechnet: 2026 + 1 = ? Sucht im Klassenraum das Buch, dessen Titel mit dieser Zahl beginnt.`},
+{c:'271',r:`Sucht das Buch, auf dem der Name Rico steht. Es ist für die Klassen 1 bis 6. Wie viele Klassenstufen sind das? (6 − 1 + 1)`},
+{c:'582',r:`Rechnet: 2020 + 6 = ? Sucht die Programmübersicht, die diese Jahreszahl trägt.`},
+{c:'463',r:`Rechnet: 20 ÷ 4 = ? Sucht die Klassenarbeit Mathematik für genau diese Klasse.`}];
+const Q=[[`Wie viele Endpunkte haben 3 Strecken zusammen?`,['3','6','9'],'6'],[`Was hat einen Anfang, aber kein Ende?`,['Strecke','Strahl','Gerade'],'Strahl'],[`Wie viele Punkte braucht man mindestens für eine Strecke?`,['1','2','3'],'2'],[`Durch zwei Punkte kann man genau … Gerade(n) zeichnen.`,['1','2','3'],'1'],[`Ich habe keinen Anfang und kein Ende. Wer bin ich?`,['Strecke','Strahl','Gerade'],'Gerade']];
+const TF=[[`Ein Strahl hat einen Anfang und ein Ende.`,'falsch'],[`Eine Gerade kann man nicht ganz messen.`,'wahr'],[`Eine Strecke hat einen Anfang und ein Ende.`,'wahr'],[`Zwei Strecken haben zusammen 4 Endpunkte.`,'wahr'],[`Ein Strahl kann nach beiden Seiten verlängert werden.`,'falsch'],[`Eine Gerade hat genau einen Anfangspunkt.`,'falsch'],[`Zwei Strahlen haben zusammen 2 Anfangspunkte.`,'wahr'],[`Drei Geraden haben zusammen 6 Endpunkte.`,'falsch']];
+const tf=()=>[0,1,2,3,4,5].map(i=>TF[(i+g*2)%8]);
+const PN=[3,4,4,3];
+const pts=n=>{let s=ln(20,200);const x=i=>20+i*180/(n-1);for(let i=0;i<n;i++)s+=dot(x(i))+`<text x="${x(i)}" y="52" fill="#fff" font-size="16" font-weight="700" text-anchor="middle">${'ABCDE'[i]}</text>`;return `<svg class="ln" viewBox="0 0 220 58">${s}</svg>`};
+const X=[[`Wie viele Ecken hat ein Dreieck?`,['3','4','5'],'3'],[`Was ist 7 · 8?`,['54','56','63'],'56'],[`Wie viele Anfänge hat ein Strahl?`,['0','1','2'],'1'],[`Was ist 100 − 37?`,['63','73','67'],'63'],[`Wie viele Seiten hat ein Rechteck?`,['2','4','6'],'4']];
+let g=0,lv=0,time=900,iv,errs=0,xq=null,ac,snd=true,mOn=false,mi=0;
+
+/* ---------- Zeichnen ---------- */
+const dot=(x,y=26)=>`<circle cx="${x}" cy="${y}" r="5.5" fill="#ffd24a"/>`;
+const arr=(x,d,y=26)=>`<path d="M${x} ${y}l${-11*d} -8m${11*d} 8l${-11*d} 8" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+const ln=(a,b,y=26)=>`<line x1="${a}" y1="${y}" x2="${b}" y2="${y}" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>`;
+function draw(t,f){let s=ln(25,195);
+ if(t=='S')s+=dot(25)+dot(195);
+ if(t=='T')s+=f?dot(195)+arr(25,-1):dot(25)+arr(195,1);
+ if(t=='G')s+=arr(25,-1)+arr(195,1);
+ return `<svg class="ln" viewBox="0 0 220 52" role="img" aria-label="Linie">${s}</svg>`}
+function named(it){const{t,a,b,rev}=it,xa=70,xb=150,lab=(x,c)=>`<text x="${x}" y="52" fill="#fff" font-size="16" font-weight="700" text-anchor="middle">${c}</text>`;
+ let s='';
+ if(t=='S')s=ln(xa,xb);
+ if(t=='T')s=rev?ln(25,xb)+arr(25,-1):ln(xa,195)+arr(195,1);
+ if(t=='G')s=ln(25,195)+arr(25,-1)+arr(195,1);
+ return `<svg class="ln" viewBox="0 0 220 58" role="img" aria-label="Linie mit Punkten ${a} und ${b}">${s}${dot(xa)}${dot(xb)}${lab(xa,a)}${lab(xb,b)}</svg>`}
+const sel=(id,o)=>`<select id="${id}"><option value="">?</option>${o.map(x=>`<option>${x}</option>`).join('')}</select>`;
+
+/* ---------- Level ---------- */
+const TY=['STGTS','GSTGT','TGSST','SGTTG'];
+const NI=[[{t:'S',a:'A',b:'B'},{t:'T',a:'C',b:'D'},{t:'T',a:'E',b:'F',rev:1}],[{t:'T',a:'M',b:'N'},{t:'G',a:'P',b:'Q'},{t:'S',a:'R',b:'S'}],[{t:'T',a:'K',b:'L',rev:1},{t:'S',a:'X',b:'Y'},{t:'G',a:'U',b:'V'}],[{t:'G',a:'G',b:'H'},{t:'T',a:'J',b:'K',rev:1},{t:'T',a:'S',b:'T'}]];
+const nm=it=>it.t=='S'?`Strecke ${it.a}${it.b}`:it.t=='G'?`Gerade ${it.a}${it.b}`:it.rev?`Strahl ${it.b}${it.a}`:`Strahl ${it.a}${it.b}`;
+const lines5=()=>{const[s,t,ge]=CNT[g];let a=[...'S'.repeat(s)+'T'.repeat(t)+'G'.repeat(ge)].map((x,i)=>({x,i}));return a.sort((p,q)=>((p.i*5+g)%7)-((q.i*5+g)%7))};
+const qs=()=>Q.filter((_,i)=>i!=g);
+const L=[
+{h:`Lest den Merkkasten noch einmal genau.`,
+ html:()=>`<h2>Level 1 · Der Geheimbericht</h2><div class="box"><b>📜 Geheimakte: Der Fall Frostus</b><br>Ein <b>Punkt</b> ist ein winziger Ort. Eine <b>Strecke</b> hat zwei Endpunkte, man kann sie messen. Ein <b>Strahl</b> hat einen Anfang, aber kein Ende. Eine <b>Gerade</b> hat weder Anfang noch Ende und geht nach beiden Seiten immer weiter.</div>`+qs().map((q,i)=>`<p>${q[0]} ${sel('q'+i,q[1])}</p>`).join(''),
+ ok:()=>qs().every((q,i)=>v('q'+i)==q[2])},
+{h:`Denkt an die Merkmale: Anfang, Ende, Endpunkte.`,
+ html:()=>`<h2>Level 2 · Wahr oder falsch?</h2><p>Der Wichtel behauptet Dinge. Was stimmt?</p>`+tf().map((s,i)=>`<p>${s[0]} ${sel('w'+i,['wahr','falsch'])}</p>`).join(''),
+ ok:()=>tf().every((s,i)=>v('w'+i)==s[1])},
+{h:`Das Buch steht irgendwo im Klassenraum. Schaut in jedes Buch hinein, bis ihr einen Zettel findet.`,
+ html:()=>`<h2>Level 3 · Die Buchsuche</h2><div class="box">🔍 <b>Auftrag:</b> ${BUCH[g].r}<br>Im Buch steckt ein Zettel mit einem <b>Zahlencode</b>.</div><p>Code: <input type="text" id="c" inputmode="numeric" autocomplete="off"></p>`,
+ ok:()=>v('c')==BUCH[g].c},
+{h:`Der Strahl wird nach seinem Anfang benannt: zuerst der Anfangspunkt.`,
+ html:()=>`<h2>Level 4 · Namen der Spuren</h2><p>Wie heißt die Linie richtig?</p><div class="g2">`+NI[g].map((it,i)=>{const o=[`Strecke ${it.a}${it.b}`,`Strahl ${it.a}${it.b}`,`Strahl ${it.b}${it.a}`,`Gerade ${it.a}${it.b}`];return `<div class="it">${named(it)}${sel('n'+i,o)}</div>`}).join('')+`</div><div class="it" style="margin-top:10px">${pts(PN[g])}<p>Auf der Linie liegen ${PN[g]} Punkte. Wie viele verschiedene <b>Strecken</b> gibt es zwischen je zwei Punkten? <input type="number" id="k" min="0"></p></div>`,
+ ok:()=>NI[g].every((it,i)=>v('n'+i)==nm(it))&&v('k')!==''&&+v('k')==PN[g]*(PN[g]-1)/2},
+{h:`Zählt Zeile für Zeile. Jede Linie zählt einmal.`,
+ html:()=>`<h2>Level 5 · Das Spurenbild</h2><div class="g2">`+lines5().map(o=>`<div class="it">${draw(o.x,o.i%2)}</div>`).join('')+`</div><p>Strecken: <input type="number" id="z0" min="0"> Strahlen: <input type="number" id="z1" min="0"> Geraden: <input type="number" id="z2" min="0"></p>`,
+ ok:()=>[0,1,2].every(i=>+v('z'+i)==CNT[g][i]&&v('z'+i)!=='')},
+{h:`Rechnet: Strecken · 2 + Strahlen · 1 + Geraden · 0.`,
+ html:()=>`<h2>Level 6 · Die goldenen Punkte</h2><div class="box">Aus Level 5 wisst ihr: Es gibt <b>${CNT[g][0]} Strecken</b>, <b>${CNT[g][1]} Strahlen</b> und <b>${CNT[g][2]} Geraden</b>.<br>Frostus malt einen goldenen Punkt an jede Stelle, an der eine Linie <b>anfängt oder aufhört</b>. Eine Strecke bekommt <b>2</b> goldene Punkte (Anfang und Ende), ein Strahl nur <b>1</b> (sein Anfang), eine Gerade <b>0</b>. Wie viele goldene Punkte sind es insgesamt?</div><p>Goldene Punkte: <input type="number" id="e" min="0"></p>`,
+ ok:()=>v('e')!==''&&+v('e')==ZAHL[g]}];
+
+/* ---------- Ablauf ---------- */
+function start(i){g=i;lv=0;time=900;errs=0;ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+ $('#top').style.display='flex';$('#top').style.setProperty('--tc',TM[g].c);$('#tn').textContent=TM[g].n;
+ if(snd){startMusic();S.intro()}clearInterval(iv);iv=setInterval(tick,1000);render()}
+function tick(){time--;if(time<=0){time=0;clearInterval(iv);S.alarm();$('#tm').textContent='0:00';$('#app').innerHTML=`<div class="box"><div class="big">⏰</div><h2>Die Zeit ist abgelaufen!</h2><p>Die Tür ist für immer zugefroren. Kommissar Falke konnte nicht gerettet werden. Sagt eurer Lehrkraft Bescheid.</p></div>`;return}
+ const m=Math.floor(time/60),s=time%60,t=$('#tm');t.textContent=`${m}:${String(s).padStart(2,'0')}`;t.className=time<300?'low':'';document.body.classList.toggle('al',time<180)}
+function dots(){$('#dots').textContent=[0,1,2,3,4,5].map(i=>i<lv?'●':i==lv?'◉':'○').join(' ')}
+function render(m=''){if(lv>5)return fin();dots();$('#app').innerHTML=`<div class="box">${L[lv].html()}</div><div id="msg">${m}</div><button id="chk" onclick="chk()">Prüfen ✔</button>`}
+function chk(){if(L[lv].ok()){errs=0;sfx([[72,0,.15],[76,130,.15],[79,260,.3]]);$('#chk').style.display='none';
+  $('#msg').innerHTML=lv<5?`<p class="ok">✅ Richtig! Super gemacht, Detektive!</p><button onclick="lv++;render()">Weiter zum nächsten Level →</button>`:`<p class="ok">✅ Eure Gruppenzahl ist geknackt!</p><button onclick="lv=6;render()">Zum Finale →</button>`}
+ else{errs++;sfx([[40,0,.3]],'sawtooth');$('#app').classList.add('gl');setTimeout(()=>$('#app').classList.remove('gl'),500);
+  if(errs==1)$('#msg').innerHTML=`<p class="no">❌ Noch nicht ganz. Tipp: ${L[lv].h}</p>`;
+  else{xq=xq&&errs>2?xq:X[Math.floor(Math.random()*X.length)];$('#msg').innerHTML=`<p class="no">❌ Falsch. Löst erst diese Extra-Aufgabe:</p><div class="box">🧩 ${xq[0]} ${sel('x',xq[1])} <button onclick="xchk()">Prüfen</button></div>`}}}
+function xchk(){if(v('x')==xq[2]){errs=0;xq=null;sfx([[72,0,.15],[79,130,.25]]);$('#msg').innerHTML=`<p class="ok">✅ Extra-Aufgabe geschafft! Versucht das Level jetzt noch einmal.</p>`}
+ else{sfx([[40,0,.3]],'sawtooth');$('#msg').innerHTML+=`<p class="no">Noch einmal versuchen!</p>`}}
+function fin(){dots();$('#top').querySelector('#dots').textContent='★ ★ ★ ★ ★ ★';
+ $('#app').innerHTML=`<div class="box"><h2>🔓 Finale · Die Tür von Frostus</h2>Eure Gruppenzahl:<div class="big">${ZAHL[g]}</div>Holt die Zahlen der anderen drei Teams. Gebt alle vier ein:<p>${TM.map((t,i)=>`${t.n}: <input type="number" id="f${i}" min="0" style="width:4.5em"><br>`).join('')}</p><button onclick="fchk()">Tür öffnen 🔑</button></div><div id="msg"></div>`}
+function fchk(){const n=[0,1,2,3].filter(i=>+v('f'+i)==ZAHL[i]&&v('f'+i)!=='').length;
+ if(n<4){sfx([[40,0,.3]],'sawtooth');$('#msg').innerHTML=`<p class="no">Die Tür bleibt zu. ${n} von 4 Zahlen stimmen. Prüft die Zahlen der Teams!</p>`;return}
+ S.fix();
+ $('#app').innerHTML=`<div class="box"><h2>📬 Nachricht von Frostus</h2><p>„Ihr habt das Schloss geknackt, Detektive! Der Schlüssel zu Falkes Zelle ist gut versteckt. Löst mein letztes Rätsel:“</p><p>Mein Versteck hat 5 Buchstaben. Jede Rechnung ergibt eine Zahl, und die Zahl zeigt den Buchstaben. Nutzt die vier Gruppenzahlen von der Tür:</p><p>1) Summe aller vier Zahlen − 10<br>2) Zahl von Team Punkt − 5<br>3) Zahl von Team Strahl − 1<br>4) Zahl von Team Gerade − 4<br>5) Zahl von Team Strecke + 4</p><p>${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((c,i)=>`<span class="al">${c}<br>${i+1}</span>`).join('')}</p><p>Wie heißt das Versteck?</p><p><input type="text" id="r" autocomplete="off" style="width:10em"> <button onclick="rchk()">Antworten</button></p></div><div id="msg"></div>`}
+function rchk(){if(/tafel/i.test(v('r'))){S.win();clearInterval(iv);
+ $('#app').innerHTML=`<div class="box"><div class="big">🎉 GESCHAFFT! 🎉</div><h2>Der Schlüssel liegt an der Tafel!</h2><p>Rennt zur Tafel und sucht gründlich. Dort ist der Schlüssel versteckt. Mit ihm befreit ihr Kommissar Falke, und er übergibt euch eure Belohnung. Ihr seid die besten Detektive der Schule!</p></div>`}
+ else{sfx([[40,0,.3]],'sawtooth');$('#msg').innerHTML=`<p class="no">Das ist es nicht. Rechnet noch einmal und prüft die Buchstaben!</p>`}}
+
+/* ---------- Ton ---------- */
+const S=(()=>{let c,mg,dg,on=true,drone=false;
+ const init=()=>{if(c)return c;const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;c=new A();mg=c.createGain();mg.gain.value=.9;mg.connect(c.destination);return c};
+ const tone=(f,d,v,type,t,f2)=>{if(!c||!on)return;const o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);o.connect(g);g.connect(mg);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d+.05)};
+ const now=()=>c?c.currentTime:0;
+ return{
+  start(){const x=init();if(!x)return;x.resume&&x.resume();if(!drone){drone=true;dg=c.createGain();dg.gain.value=.05;dg.connect(mg);const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=240;lp.connect(dg);[55,55.4,77.8].forEach(f=>{const o=c.createOscillator();o.type='sawtooth';o.frequency.value=f;o.connect(lp);o.start()});const lf=c.createOscillator(),lg=c.createGain();lf.frequency.value=.15;lg.gain.value=60;lf.connect(lg);lg.connect(lp.frequency);lf.start()}},
+  intro(){if(!c)return;tone(60,1.6,.3,'sine',now()+.1,26)},
+  ok(){const t=now();[392,523,659].forEach((f,i)=>tone(f,.25,.1,'triangle',t+i*.1))},
+  wrong(){tone(130,.6,.2,'sawtooth',now(),55)},
+  alarm(){const t=now();for(let i=0;i<14;i++)tone(i%2?560:820,.5,.12,'sawtooth',t+i*.5,i%2?820:560);tone(50,3,.4,'sine',t,22)},
+  fix(){const t=now();[262,330,392,523,659,784].forEach((f,i)=>tone(f,.45,.1,'triangle',t+i*.55))},
+  win(){const t=now();[523,659,784,1047,1319].forEach((f,i)=>tone(f,.5,.12,'triangle',t+i*.14));tone(1568,1.2,.07,'sine',t+.8);if(dg)dg.gain.value=0},
+  toggle(){on=!on;if(dg)dg.gain.value=on?.05:0;return on}}})();
+function sfx(s,ty){ty=='sawtooth'?S.wrong():S.ok()}
+
+
+
+function startMusic(){S.start()}
+$('#snd').onclick=()=>{snd=S.toggle();$('#snd').textContent=snd?'🔊':'🔇'};
+
+let tc=0,tt;$('#ti').onclick=()=>{clearTimeout(tt);if(++tc>=5)location.reload();tt=setTimeout(()=>tc=0,3000)};
+/* ---------- Start ---------- */
+$('#app').innerHTML=`<div class="box"><span class="st">STRENG GEHEIM</span> <b>Fall Nr. 7</b><br>Es ist Nacht, und ein eisiger Schneesturm fährt über die Stadt. Um Mitternacht klingelt in der Detektivagentur das Telefon: Kommissar <b>Falke</b>, der beste Geometrie-Detektiv des Landes, ist verschwunden! Am Tatort liegt nur eine Spur im Schnee: Linien, Strahlen und Punkte, gezeichnet aus Eiskristallen. Das kann nur einer gewesen sein: <b>Frostus</b>, der gefürchtete Eiskönig.<br><br>Frostus hat Kommissar Falke in einer eiskalten Zelle versteckt und die Tür mit einem Geheimcode aus Punkten, Strecken, Strahlen und Geraden verriegelt. Den Schlüssel hat er irgendwo im Klassenraum versteckt. Wer den Code knackt, findet den Schlüssel, befreit Falke und holt sich die Belohnung.<br><br>Ihr seid die vier Detektiv-Teams der Agentur „Gerade &amp; Co.“. Jedes Team löst sechs Level, sucht im Klassenraum nach einem geheimen Zettel und bekommt am Ende eine Zahl. Nur alle vier Zahlen zusammen öffnen die Tür.<br><br>⏱ Draußen wird der Sturm immer stärker: In nur <b>15 Minuten</b> friert die Tür für immer zu. Es gibt kein Zurück!</div><h2>Welches Team seid ihr?</h2><div class="teams">${TM.map((t,i)=>`<button style="background:${t.c};border-color:${t.c}" onclick="start(${i})">${t.n}</button>`).join('')}</div>`;
+const cv=document.createElement('canvas');cv.id='sn';document.body.prepend(cv);const cx=cv.getContext('2d');let W,H;const F=[];
+function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight}rs();addEventListener('resize',rs);
+for(let i=0;i<140;i++)F.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:.6+Math.random()*1.8,v:2+Math.random()*4,d:1+Math.random()*2});
+(function an(){cx.clearRect(0,0,W,H);cx.fillStyle='rgba(220,235,255,.7)';for(const f of F){f.y+=f.v;f.x+=f.d;if(f.y>H){f.y=-5;f.x=Math.random()*W}if(f.x>W)f.x=0;cx.beginPath();cx.arc(f.x,f.y,f.r,0,7);cx.fill()}requestAnimationFrame(an)})();
+</script></body></html>
